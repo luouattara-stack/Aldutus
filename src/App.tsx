@@ -6,12 +6,14 @@ import { pad } from './lib/util';
 import { listenActions, notificationsAllowed, scheduleAll, startInAppScheduler } from './native/notify';
 import { hideSplash, setupAppState, setupBackButton, setupStatusBar } from './native/lifecycle';
 import Dashboard from './modules/Dashboard';
+import Backdrop from './modules/Backdrop';
+import { applyTheme } from './lib/theme';
 import { blankExpense, ExpenseForm } from './modules/Expenses';
 import { go, NAV, RightPanel } from './modules/Shared';
 import { addWater } from './modules/Water';
 import type { Expense, Route } from './types';
 
-const Salary = lazy(() => import('./modules/Salary'));
+const Finance = lazy(() => import('./modules/Finance'));
 const Expenses = lazy(() => import('./modules/Expenses'));
 const Plans = lazy(() => import('./modules/Plans'));
 const Goals = lazy(() => import('./modules/Goals'));
@@ -87,20 +89,18 @@ export default function App() {
       return false;
     });
   }, []);
+  const ap = settings.appearance;
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = settings.theme;
-    root.style.setProperty('--accent', settings.accent);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'dark' ? '#101413' : '#F2EBDD');
-    void setupStatusBar(settings.theme);
-  }, [settings.theme, settings.accent]);
+    const t = applyTheme(ap);
+    void setupStatusBar(t.bar, t.light);
+  }, [ap.palette, ap.custom, ap.mode, ap.glow, ap.cardOpacity]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMore(false); setBell(false); setQuick(false); }, [route]);
 
   const showRight = settings.rightPanel && route === 'dashboard';
   const up = upcomingReminders(getState(), 6);
   const page = (() => {
     switch (route) {
-      case 'salary': return <Salary />;
+      case 'finance': return <Finance />;
       case 'expenses': return <Expenses />;
       case 'plans': return <Plans />;
       case 'goals': return <Goals />;
@@ -118,6 +118,7 @@ export default function App() {
 
   return (
     <div className={`layout ${showRight ? '' : 'no-right'}`}>
+      <Backdrop />
       <nav className="side" aria-label="Navigation principale">
         <div className="logo"><i>A</i><span>ADULT<b>US</b></span></div>
         {NAV.map((n) => (
@@ -128,7 +129,7 @@ export default function App() {
       </nav>
 
       <main className="main">
-        <header className="topbar">
+        <header className={`topbar ${route === 'dashboard' ? 'floating' : ''}`}>
           {route !== 'dashboard' && <span className="clock" aria-label="Heure">{pad(now.getHours())}:{pad(now.getMinutes())}</span>}
           <span className="grow" />
           <div style={{ position: 'relative' }}>
@@ -150,7 +151,7 @@ export default function App() {
           )}
           <button className="icon-btn" aria-label="Paramètres" onClick={() => go('settings')}><Icon name="settings" /></button>
         </header>
-        <Suspense fallback={<div className="muted" style={{ padding: 40 }}>Chargement…</div>}>{page}</Suspense>
+        <Suspense fallback={<div className="muted" style={{ padding: 40 }}>Chargement…</div>}><div key={route} className="page">{page}</div></Suspense>
       </main>
 
       {showRight && <RightPanel />}
@@ -177,7 +178,7 @@ export default function App() {
             <button onClick={() => { addWater(500); setQuick(false); toast('+ 500 ml d’eau'); }}><Icon name="water" size={24} />+ 500 ml</button>
             <button onClick={() => go('fitness')}><Icon name="fitness" size={24} />Séance</button>
             <button onClick={() => go('goals')}><Icon name="goals" size={24} />Rappel</button>
-            <button onClick={() => go('salary')}><Icon name="salary" size={24} />Revenu</button>
+            <button onClick={() => go('finance')}><Icon name="salary" size={24} />Revenu</button>
           </div>
         </Modal>
       )}

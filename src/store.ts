@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, Book } from './types';
+import type { AppState, Appearance, Book, DashboardLayout, SalaryCalcConfig, Settings } from './types';
+import { DEFAULT_APPEARANCE } from './lib/theme';
+import { getBgImage } from './lib/background';
 import { RECIPES } from './data/recipes';
 import { BUILTIN_PROGRAMS } from './data/programs';
 import { today, uid } from './lib/util';
@@ -18,6 +20,19 @@ const MY_BOOKS: [string, string, string][] = [
   ['L’ego est l’ennemi', 'Ryan Holiday', 'Maîtrise de soi']
 ];
 
+/** Disposition asymétrique de l'accueil : grande carte, cartes côte à côte, carte verticale… */
+export function defaultDashboard(): DashboardLayout {
+  return {
+    v: 2,
+    order: ['today', 'water', 'nextActivity', 'progress', 'nextReminder', 'discovery', 'nextWorkout', 'weekGoals', 'calendar', 'expenses', 'balance', 'salary'],
+    hidden: ['calendar', 'expenses', 'balance', 'salary'],
+    size: { today: 'f', water: 't', nextActivity: 's', progress: 's', nextReminder: 'w', discovery: 'f', nextWorkout: 's', weekGoals: 's', calendar: 'w', expenses: 's', balance: 's', salary: 's' }
+  };
+}
+export function defaultSalaryCalc(): SalaryCalcConfig {
+  return { amount: 20, period: 'heure', kind: 'brut', currency: 'CAD', hoursPerDay: 8, daysPerWeek: 5, weeksPerYear: 52, daysPerYear: 260, daysAuto: true, deduction: 25, overtime: false, overtimeHours: 0, overtimeRate: 1.5 };
+}
+
 export function defaultState(): AppState {
   const t = today();
   const books: Book[] = MY_BOOKS.map(([title, author, category]) => ({
@@ -31,12 +46,8 @@ export function defaultState(): AppState {
   });
   return {
     version: 3,
-    settings: { name: '', theme: 'dark', accent: '#046B50', units: 'metric', rightPanel: true, notifications: true, onboarded: false },
-    dashboard: {
-      order: ['today', 'salary', 'expenses', 'balance', 'weekGoals', 'nextReminder', 'nextWorkout', 'water', 'nextActivity', 'discovery', 'calendar'],
-      hidden: [],
-      wide: ['today']
-    },
+    settings: { name: '', appearance: structuredClone(DEFAULT_APPEARANCE), units: 'metric', rightPanel: true, notifications: true, onboarded: false },
+    dashboard: defaultDashboard(),
     jobs: [{ id: uid(), name: 'Emploi principal', rate: 20, hoursPerWeek: 40, daysPerWeek: 5, overtimeHours: 0, overtimeMultiplier: 1.5, frequency: 'aux deux semaines' }],
     tax: { federal: 15, provincial: 5.05, pension: 5.95, insurance: 1.64, other: 0 },
     incomes: [],
@@ -52,7 +63,8 @@ export function defaultState(): AppState {
     food: { recipes: RECIPES, plan: {}, grocery: [], prefs: { weeklyBudget: 60, people: 1, available: [], maxMinutes: 60, avoid: [] } },
     water: { goal: 2000, log: {}, remindEvery: 0, remindFrom: '09:00', remindTo: '20:00' },
     discover: { history: [], skip: 0 },
-    books
+    books,
+    salaryCalc: { current: defaultSalaryCalc(), saved: [] }
   };
 }
 
@@ -62,9 +74,17 @@ function hydrate(raw: unknown): AppState {
   if (!raw || typeof raw !== 'object') return base;
   const s = raw as Partial<AppState>;
   const merged: AppState = { ...base, ...s, version: 3 } as AppState;
-  merged.settings = { ...base.settings, ...(s.settings ?? {}) };
-  merged.dashboard = { ...base.dashboard, ...(s.dashboard ?? {}) };
+  const old = (s.settings ?? {}) as Partial<Settings> & { theme?: string };
+  const ap = old.appearance ?? ({} as Partial<Appearance>);
+  merged.settings = { ...base.settings, ...old, appearance: { ...base.settings.appearance, ...ap, bg: { ...base.settings.appearance.bg, ...(ap.bg ?? {}) } } };
+  // Ancienne version : thème clair conservé.
+  if (!old.appearance && old.theme === 'light') merged.settings.appearance.mode = 'light';
+  delete (merged.settings as Partial<Settings> & { theme?: string; accent?: string }).theme;
+  delete (merged.settings as Partial<Settings> & { theme?: string; accent?: string }).accent;
+  // Nouvelle disposition de l'accueil (v2) : remplace l'ancienne grille.
+  merged.dashboard = s.dashboard && (s.dashboard as Partial<DashboardLayout>).v === 2 ? { ...base.dashboard, ...s.dashboard } : base.dashboard;
   for (const id of base.dashboard.order) if (!merged.dashboard.order.includes(id)) merged.dashboard.order.push(id);
+  merged.salaryCalc = { current: { ...base.salaryCalc.current, ...(s.salaryCalc?.current ?? {}) }, saved: s.salaryCalc?.saved ?? [] };
   merged.tax = { ...base.tax, ...(s.tax ?? {}) };
   merged.fitness = { ...base.fitness, ...(s.fitness ?? {}) };
   const custom = merged.fitness.programs.filter((p) => p.custom);
@@ -109,7 +129,7 @@ export function useStore<T>(select: (s: AppState) => T): T {
 }
 
 export function backupJson(): string {
-  return JSON.stringify({ app: 'Adultus', version: 3, exportedAt: new Date().toISOString(), data: state }, null, 1);
+  return JSON.stringify({ app: 'Adultus', version: 3, exportedAt: new Date().toISOString(), data: state, background: getBgImage() }, null, 1);
 }
 
 export function parseBackup(text: string): unknown {

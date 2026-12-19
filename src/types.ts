@@ -4,13 +4,20 @@ export type Id = string;
 export type ISODate = string; // AAAA-MM-JJ
 
 export type Route =
-  | 'dashboard' | 'salary' | 'expenses' | 'plans' | 'goals' | 'fitness'
+  | 'dashboard' | 'finance' | 'expenses' | 'plans' | 'goals' | 'fitness'
   | 'food' | 'water' | 'discover' | 'books' | 'settings';
+
+export type PaletteId = 'emeraude' | 'bleu-diamant' | 'bleu-nuit' | 'rouge-rubis' | 'rouge-sang' | 'or-royal' | 'argent' | 'rose-lotus' | 'rose-fraise' | 'orange-flamme' | 'custom';
+export type DisplayMode = 'light' | 'dark' | 'follow';
+export interface Background {
+  mode: 'full' | 'discreet' | 'blur' | 'dim';
+  x: number; y: number; zoom: number; brightness: number; veil: number; veilTint: 'dark' | 'theme'; blur: boolean;
+}
+export interface Appearance { palette: PaletteId; custom: string; mode: DisplayMode; glow: number; cardOpacity: number; bg: Background }
 
 export interface Settings {
   name: string;
-  theme: 'dark' | 'light';
-  accent: string;
+  appearance: Appearance;
   units: 'metric' | 'imperial';
   rightPanel: boolean;
   notifications: boolean;
@@ -115,8 +122,19 @@ export interface Book {
 }
 
 /* ---------- Tableau de bord ---------- */
-export type CardId = 'salary' | 'expenses' | 'balance' | 'weekGoals' | 'nextReminder' | 'nextWorkout' | 'water' | 'nextActivity' | 'calendar' | 'today' | 'discovery';
-export interface DashboardLayout { order: CardId[]; hidden: CardId[]; wide: CardId[] }
+export type CardId = 'progress' | 'salary' | 'expenses' | 'balance' | 'weekGoals' | 'nextReminder' | 'nextWorkout' | 'water' | 'nextActivity' | 'calendar' | 'today' | 'discovery';
+/** Taille des cartes : s = petite, w = large, t = verticale, f = toute la largeur. */
+export type CardSize = 's' | 'w' | 't' | 'f';
+export interface DashboardLayout { v: 2; order: CardId[]; hidden: CardId[]; size: Partial<Record<CardId, CardSize>> }
+
+/* ---------- Finance : calcul de salaire ---------- */
+export type SalaryPeriod = 'heure' | 'jour' | 'semaine' | 'deux-semaines' | 'mois' | 'annee';
+export interface SalaryCalcConfig {
+  amount: number; period: SalaryPeriod; kind: 'brut' | 'net'; currency: string;
+  hoursPerDay: number; daysPerWeek: number; weeksPerYear: number; daysPerYear: number; daysAuto: boolean;
+  deduction: number; overtime: boolean; overtimeHours: number; overtimeRate: number;
+}
+export interface SavedSalaryCalc { id: Id; name: string; config: SalaryCalcConfig }
 
 export interface AppState {
   version: 3;
@@ -139,4 +157,5 @@ export interface AppState {
   water: { goal: number; log: Record<ISODate, number>; remindEvery: number; remindFrom: string; remindTo: string };
   discover: { history: DiscoveryEntry[]; skip: number };
   books: Book[];
+  salaryCalc: { current: SalaryCalcConfig; saved: SavedSalaryCalc[] };
 }

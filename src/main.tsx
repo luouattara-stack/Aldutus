@@ -9,7 +9,7 @@ if (!root) throw new Error('Élément #root introuvable');
 // Les données sont relues depuis le stockage natif AVANT de charger le store,
 // qui lit l'état au chargement du module.
 void (async () => {
-  await restoreNative('adultus3');
+  await Promise.all([restoreNative('adultus3'), restoreNative('adultus3-bg')]);
   const { default: App } = await import('./App');
   createRoot(root).render(
     <StrictMode>

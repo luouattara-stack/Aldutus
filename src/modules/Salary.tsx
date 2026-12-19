@@ -8,7 +8,7 @@ import type { Income, IncomeType, Job, PayFrequency } from '../types';
 const FREQS: PayFrequency[] = ['hebdomadaire', 'aux deux semaines', 'deux fois par mois', 'mensuelle'];
 const TYPES: IncomeType[] = ['Salaire', 'Prime', 'Pourboires', 'Remboursement', 'Autre'];
 
-export default function Salary() {
+export default function Salary({ embedded }: { embedded?: boolean }) {
   const s = useStore((x) => x);
   const [tab, setTab] = useState<'calc' | 'incomes'>('calc');
   const [form, setForm] = useState<Income | null>(null);
@@ -18,8 +18,15 @@ export default function Salary() {
 
   return (
     <div className="fade-in">
-      <PageHead title="Salaire" sub="Calcule ton salaire selon tes heures et suis l’argent réellement reçu."
-        action={<Seg value={tab} onChange={setTab} options={[['calc', 'Calculateur'], ['incomes', 'Revenus reçus']]} />} />
+      {embedded ? (
+        <div className="row between" style={{ marginBottom: 14 }}>
+          <span className="muted">Tes emplois, tes heures et l’argent réellement reçu.</span>
+          <Seg value={tab} onChange={setTab} options={[['calc', 'Mes emplois'], ['incomes', 'Revenus reçus']]} />
+        </div>
+      ) : (
+        <PageHead title="Salaire" sub="Calcule ton salaire selon tes heures et suis l’argent réellement reçu."
+          action={<Seg value={tab} onChange={setTab} options={[['calc', 'Calculateur'], ['incomes', 'Revenus reçus']]} />} />
+      )}
       <div className="grid" style={{ marginBottom: 16 }}>
         <Card><Stat label="Brut estimé / mois" value={money(totalMonthlyGross(s))} /></Card>
         <Card glow><Stat label="Net estimé / mois" value={money(totalMonthlyNet(s))} tone="gold" hint={`après ${Math.round(r * 1000) / 10} % de retenues`} /></Card>

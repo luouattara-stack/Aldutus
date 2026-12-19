@@ -7,7 +7,7 @@ import type { Route } from '../types';
 
 export const NAV: { id: Route; label: string; icon: string; short: string }[] = [
   { id: 'dashboard', label: 'Tableau de bord', icon: 'dashboard', short: 'Accueil' },
-  { id: 'salary', label: 'Salaire', icon: 'salary', short: 'Salaire' },
+  { id: 'finance', label: 'Finance', icon: 'salary', short: 'Finance' },
   { id: 'expenses', label: 'Dépenses', icon: 'expenses', short: 'Dépenses' },
   { id: 'plans', label: 'Achats et sorties', icon: 'plans', short: 'Achats' },
   { id: 'goals', label: 'Objectifs et rappels', icon: 'goals', short: 'Objectifs' },
@@ -23,7 +23,7 @@ export const go = (r: Route): void => {
 };
 
 /** Mini calendrier mensuel avec points sur les jours qui ont des événements. */
-export function MiniCalendar() {
+export function MiniCalendar({ bare }: { bare?: boolean } = {}) {
   const s = useStore((x) => x);
   const [ym, setYm] = useState(monthKey());
   const [sel, setSel] = useState(today());
@@ -31,12 +31,12 @@ export function MiniCalendar() {
   const ev = events(s, start, addDays(start, 41));
   const has = new Set(ev.map((e) => e.date));
   const dayEv = ev.filter((e) => e.date === sel);
-  return (
-    <Card title="Calendrier" action={
-      <div className="row">
+  const nav = (<div className="row">
         <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Mois précédent" onClick={() => setYm(addMonths(ym, -1))}><Icon name="left" size={16} /></button>
         <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Mois suivant" onClick={() => setYm(addMonths(ym, 1))}><Icon name="right" size={16} /></button>
-      </div>}>
+      </div>);
+  const content = (
+    <>
       <div className="small muted" style={{ marginBottom: 8, textTransform: 'capitalize' }}>{fmtMonth(ym)}</div>
       <div className="cal">
         {DAYS.map((d) => <div key={d} className="muted small">{d.slice(0, 2)}</div>)}
@@ -54,8 +54,10 @@ export function MiniCalendar() {
         <div className="small muted" style={{ textTransform: 'capitalize' }}>{fmtDate(sel)}</div>
         {dayEv.length ? <div className="list">{dayEv.map((e, k) => <div key={k} className="item small"><span className={`tag ${e.kind === 'sport' ? 'ok' : e.kind === 'objectif' ? 'gold' : ''}`}>{e.kind}</span><span className="grow">{e.label}</span></div>)}</div> : <div className="small muted">Rien de prévu.</div>}
       </div>
-    </Card>
+    </>
   );
+  if (bare) return <div><div className="row between" style={{ marginBottom: 6 }}><span />{nav}</div>{content}</div>;
+  return <Card title="Calendrier" action={nav}>{content}</Card>;
 }
 
 /** Objectifs du jour : cases à cocher. */
@@ -101,8 +103,21 @@ export function RightPanel() {
   return (
     <aside className="right" aria-label="Informations rapides">
       <MiniCalendar />
-      <Card title="Objectifs du jour"><TodayGoals compact /></Card>
       <Card title="Prochains rappels"><UpcomingList /></Card>
+      <Card title="Objectifs en cours"><GoalsProgress /></Card>
     </aside>
+  );
+}
+
+/** Progression des objectifs (colonne de droite). */
+export function GoalsProgress() {
+  const goals = useStore((x) => x.goals).filter((g) => g.status === 'en cours');
+  if (!goals.length) return <Empty title="Aucun objectif"><button className="btn sm ghost" onClick={() => go('goals')}>Créer un objectif</button></Empty>;
+  return (
+    <div className="col">
+      {goals.slice(0, 5).map((g) => (
+        <div key={g.id}><div className="row between small"><span>{g.title}</span><b>{Math.round(goalProgress(g))} %</b></div><Progress value={goalProgress(g)} /></div>
+      ))}
+    </div>
   );
 }

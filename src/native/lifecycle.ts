@@ -5,11 +5,11 @@ import { isNative, safely } from './platform';
 import { flushNative } from './storage';
 
 /** Barre d'état Android assortie au thème. */
-export async function setupStatusBar(theme: 'dark' | 'light'): Promise<void> {
+export async function setupStatusBar(color: string, light: boolean): Promise<void> {
   if (!isNative()) return;
   await safely('Barre d’état', () => StatusBar.setOverlaysWebView({ overlay: false }));
-  await safely('Barre d’état', () => StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#101413' : '#F2EBDD' }));
-  await safely('Barre d’état', () => StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }));
+  await safely('Barre d’état', () => StatusBar.setBackgroundColor({ color }));
+  await safely('Barre d’état', () => StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }));
 }
 
 export const hideSplash = (): Promise<void | undefined> =>

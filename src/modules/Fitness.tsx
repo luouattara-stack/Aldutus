@@ -299,7 +299,7 @@ function WorkoutMode() {
       <div className="chips">{A.items.map((it, k) => <Chip key={k} on={k === A.index} onClick={() => goTo(k)}>{it.log.sets.length >= it.sets ? '✓ ' : ''}{exerciseById(it.exerciseId)?.name}</Chip>)}</div>
       {restLeft > 0 && (
         <div className="rest-box">
-          <div className="label" style={{ color: '#cfe5d9' }}>Repos</div>
+          <div className="label" style={{ color: 'inherit', opacity: 0.8 }}>Repos</div>
           <div className="timer">{Math.floor(restLeft / 60)}:{pad(restLeft % 60)}</div>
           <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
             <button className="btn sm ghost" onClick={() => mutate((a) => { a.restUntil += 30_000; })}>+30 s</button>

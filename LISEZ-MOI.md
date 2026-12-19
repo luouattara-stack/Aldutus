@@ -18,8 +18,8 @@ Télécharge `Adultus-Setup.exe` depuis « Dernière version Windows » dans les
 
 | Module | Contenu |
 |---|---|
-| Tableau de bord | Heure, date, salutation, cartes personnalisables (ordre, masquer, largeur), calendrier, objectifs du jour, prochains rappels |
-| Salaire | Plusieurs emplois, taux, heures, heures supplémentaires, fréquence de paie ; brut par jour, semaine, 2 semaines, mois ; **net estimé** avec retenues réglables ; suivi des revenus reçus |
+| Accueil | Heure (24 h) et date centrées en haut, grille asymétrique de cartes (petite, large, verticale, pleine largeur) à déplacer ou masquer |
+| Finance | **Calcul de salaire** bidirectionnel (heure, jour, semaine, 2 semaines, mois, année), brut ou net, devise, heures supplémentaires, paramètres du contrat, configurations enregistrées ; emplois et revenus reçus |
 | Dépenses | Montant, catégorie, date, récurrente ou ponctuelle ; totaux, reste du mois, répartition, historique mensuel |
 | Achats et sorties | Liste de souhaits (image, prix, priorité, statut), épargne nécessaire par semaine et par mois, sorties avec budget prévu et coût réel |
 | Objectifs et rappels | Objectifs quotidiens, hebdomadaires, mensuels et long terme ; rappels illimités avec répétition, jours, activation, report de 10 min |
@@ -28,7 +28,7 @@ Télécharge `Adultus-Setup.exe` depuis « Dernière version Windows » dans les
 | Hydratation | Objectif personnalisé, +250, +500, quantité libre, anneau, historique, remise à zéro quotidienne, rappels facultatifs |
 | Découvertes | 62 idées hors connexion en 10 catégories, découverte du jour et défi de la semaine, sans répétitions, historique |
 | Lectures | Couverture, auteur, catégorie, date, résumé, idées, citations, leçons, réflexion, recherche |
-| Paramètres | Thème sombre ou clair, couleur d’accent, notifications, unités, sauvegarde, restauration, réinitialisation |
+| Paramètres | Apparence : 10 palettes (Émeraude, Bleu diamant, Bleu nuit, Rouge rubis, Rouge sang, Or royal, Argent, Rose lotus, Rose fraise, Orange flamme) + couleur personnalisée ; modes Clair, Sombre, Suivi des couleurs ; intensité lumineuse, opacité des cartes ; fond d’écran personnel (cadrage, zoom, luminosité, voile, flou, 4 modes) ; notifications, unités, sauvegarde |
 
 Les montants nets, les coûts de recettes, les calories et les protéines sont des **estimations**, pas des mesures exactes.
 

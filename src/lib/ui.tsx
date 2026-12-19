@@ -95,8 +95,8 @@ export function Ring({ value, size = 120, label, sub }: { value: number; size?: 
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth="10" />
-        <circle className="ring-glow" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--emerald-l)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth="10" />
+        {v > 0 && <circle className="ring-glow" cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: 'var(--neon)' }} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * v) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
       <div className="ring-c">
         <div className="ring-v">{label}</div>
@@ -228,7 +228,7 @@ export function Chart({ labels, series, height = 180, bars, format = (n: number)
   const [ref, W] = useWidth<HTMLDivElement>();
   const H = height, P = { l: 44, r: 10, t: series.length > 1 ? 22 : 10, b: 24 };
   const all = series.flatMap((s) => s.values).filter(Number.isFinite);
-  const colors = ['#4fbf95', '#D6B76C', '#e2735f'];
+  const colors = ['var(--neon)', 'var(--violet)', 'var(--bad)'];
   if (!all.length) return <div ref={ref} className="chart-empty muted">Pas encore de données</div>;
   let mn = bars ? Math.min(0, ...all) : Math.min(...all), mx = Math.max(...all);
   if (mn === mx) { mx += 1; if (!bars) mn -= 1; }
@@ -252,12 +252,12 @@ export function Chart({ labels, series, height = 180, bars, format = (n: number)
           const c = s.color ?? colors[si];
           if (bars) {
             const bw = Math.max(4, Math.min(30, iw / n / (series.length + 0.6)));
-            return <g key={si}>{s.values.map((v, i) => Number.isFinite(v) && <rect key={i} x={Xb(i) - (bw * series.length) / 2 + si * bw} y={Math.min(Y(v), Y(Math.max(0, mn)))} width={bw - 2} height={Math.abs(Y(Math.max(0, mn)) - Y(v))} rx="3" fill={c}><title>{`${labels[i]} : ${format(v)}`}</title></rect>)}</g>;
+            return <g key={si}>{s.values.map((v, i) => Number.isFinite(v) && <rect key={i} x={Xb(i) - (bw * series.length) / 2 + si * bw} y={Math.min(Y(v), Y(Math.max(0, mn)))} width={bw - 2} height={Math.abs(Y(Math.max(0, mn)) - Y(v))} rx="3" style={{ fill: c }} filter="url(#glow)"><title>{`${labels[i]} : ${format(v)}`}</title></rect>)}</g>;
           }
           const pts = s.values.map((v, i) => (Number.isFinite(v) ? `${X(i)},${Y(v)}` : null)).filter(Boolean).join(' ');
-          return <g key={si}><polyline points={pts} fill="none" stroke={c} strokeWidth="2.5" strokeLinejoin="round" filter="url(#glow)" />{s.values.map((v, i) => Number.isFinite(v) && <circle key={i} cx={X(i)} cy={Y(v)} r="3.5" fill={c}><title>{`${labels[i]} : ${format(v)}`}</title></circle>)}</g>;
+          return <g key={si}><polyline points={pts} fill="none" style={{ stroke: c }} strokeWidth="2.5" strokeLinejoin="round" filter="url(#glow)" />{s.values.map((v, i) => Number.isFinite(v) && <circle key={i} cx={X(i)} cy={Y(v)} r="3.5" style={{ fill: c }}><title>{`${labels[i]} : ${format(v)}`}</title></circle>)}</g>;
         })}
-        {series.length > 1 && series.map((s, si) => <g key={'l' + si}><rect x={P.l + si * 130} y={4} width={10} height={10} rx="2" fill={s.color ?? colors[si]} /><text x={P.l + 14 + si * 130} y={13} fontSize="11" fill="currentColor">{s.name}</text></g>)}
+        {series.length > 1 && series.map((s, si) => <g key={'l' + si}><rect x={P.l + si * 130} y={4} width={10} height={10} rx="2" style={{ fill: s.color ?? colors[si] }} /><text x={P.l + 14 + si * 130} y={13} fontSize="11" fill="currentColor">{s.name}</text></g>)}
       </svg>
     </div>
   );
@@ -286,7 +286,7 @@ export function PoseFigure({ pose, weights, size = 200 }: { pose: string; weight
       {pose === 'row' && <line x1="28" y1="21" x2="70" y2="21" stroke="#D6B76C" strokeWidth="3" />}
       {pose === 'dip' && <rect x="30" y="42" width="22" height="22" fill="none" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" />}
       <g stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" fill="none">{L(1, 2)}{L(1, 3)}{L(3, 4)}{L(1, 5)}{L(5, 6)}{L(2, 7)}{L(7, 8)}{L(2, 9)}{L(9, 10)}</g>
-      <circle cx={j[0][0]} cy={j[0][1]} r="5.5" fill="#046B50" stroke="currentColor" strokeWidth="2" />
+      <circle cx={j[0][0]} cy={j[0][1]} r="5.5" style={{ fill: 'var(--accent)' }} stroke="currentColor" strokeWidth="2" />
       {weights && <><rect x={j[4][0] - 4} y={j[4][1] - 2} width="8" height="4" rx="1" fill="#D6B76C" /><rect x={j[6][0] - 4} y={j[6][1] - 2} width="8" height="4" rx="1" fill="#D6B76C" /></>}
     </svg>
   );

@@ -5,8 +5,9 @@ import { exportFile } from '../native/files';
 import { notificationsAllowed } from '../native/notify';
 import { detectPlatform } from '../native/platform';
 import { go } from './Shared';
+import AppearanceSettings from './Appearance';
+import { setBgImage } from '../lib/background';
 
-export const ACCENTS: [string, string][] = [['#046B50', 'Émeraude'], ['#8A6A22', 'Or'], ['#1F5F8B', 'Bleu'], ['#5B3A8C', 'Violet'], ['#A4472F', 'Corail']];
 
 export default function Settings() {
   const s = useStore((x) => x.settings);
@@ -19,14 +20,11 @@ export default function Settings() {
     <div className="fade-in stack">
       <PageHead title="Paramètres" sub="Tout est enregistré sur cet appareil. Aucun compte, aucune connexion requise." />
       <div className="grid-2">
+        <AppearanceSettings />
         <Card title="Profil">
           <Field label="Prénom (pour l’accueil)"><input value={s.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         </Card>
-        <Card title="Apparence">
-          <Field label="Thème"><Seg value={s.theme} onChange={(v) => set({ theme: v })} options={[['dark', 'Sombre'], ['light', 'Clair']]} /></Field>
-          <div className="field"><span className="label">Couleur d’accent</span>
-            <div className="row">{ACCENTS.map(([c, l]) => <button key={c} aria-label={l} title={l} onClick={() => set({ accent: c })} style={{ width: 36, height: 36, borderRadius: 999, background: c, border: s.accent === c ? '3px solid var(--text)' : '2px solid transparent', cursor: 'pointer' }} />)}</div>
-          </div>
+        <Card title="Mise en page">
           <label className="item" style={{ cursor: 'pointer' }}><input type="checkbox" checked={s.rightPanel} onChange={(e) => set({ rightPanel: e.target.checked })} /><span className="grow">Colonne de droite (ordinateur) : calendrier, rappels, objectifs</span></label>
         </Card>
         <Card title="Notifications et rappels">
@@ -54,18 +52,24 @@ export default function Settings() {
               const f = e.target.files?.[0]; e.target.value = '';
               if (!f) return;
               try {
-                const data = parseBackup(await f.text());
-                if (await confirmAction('Remplacer toutes les données actuelles par cette sauvegarde ?', 'Restaurer')) { replaceState(data); toast('Sauvegarde restaurée'); }
+                const text = await f.text();
+                const data = parseBackup(text);
+                if (await confirmAction('Remplacer toutes les données actuelles par cette sauvegarde ?', 'Restaurer')) {
+                  replaceState(data);
+                  const bg = (JSON.parse(text) as { background?: unknown }).background;
+                  setBgImage(typeof bg === 'string' && bg.startsWith('data:image/') ? bg : null);
+                  toast('Sauvegarde restaurée');
+                }
               } catch { toast('Fichier de sauvegarde invalide'); }
             }} />
           </div>
         </Card>
         <Card title="Réinitialiser">
           <p className="muted small">Efface toutes les données de l’application sur cet appareil.</p>
-          <button className="btn ghost" onClick={async () => { if (await confirmAction('Tout effacer ? Cette action est irréversible sans sauvegarde.', 'Tout effacer')) { replaceState(defaultState()); toast('Application réinitialisée'); } }}>Tout effacer</button>
+          <button className="btn ghost" onClick={async () => { if (await confirmAction('Tout effacer ? Cette action est irréversible sans sauvegarde.', 'Tout effacer')) { replaceState(defaultState()); setBgImage(null); toast('Application réinitialisée'); } }}>Tout effacer</button>
         </Card>
       </div>
-      <p className="muted small">ADULTUS 3.0 · {detectPlatform()} · fonctionne hors connexion, sans intelligence artificielle, sans clé API ni abonnement.</p>
+      <p className="muted small">ADULTUS 3.1 · {detectPlatform()} · fonctionne hors connexion, sans intelligence artificielle, sans clé API ni abonnement.</p>
     </div>
   );
 }
