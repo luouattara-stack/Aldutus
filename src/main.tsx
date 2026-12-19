@@ -1,16 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
 import './styles.css';
-import './boot.css';
+import { restoreNative } from './native/storage';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
 
-// StrictMode monte deux fois les effets en développement : le démarrage
-// est protégé contre ce double appel (voir bootOnce dans App.tsx).
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+// Les données sont relues depuis le stockage natif AVANT de charger le store,
+// qui lit l'état au chargement du module.
+void (async () => {
+  await restoreNative('adultus3');
+  const { default: App } = await import('./App');
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+})();

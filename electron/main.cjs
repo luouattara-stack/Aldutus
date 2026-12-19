@@ -28,5 +28,7 @@ function createWindow() {
   });
 }
 
+// Nécessaire pour que les notifications de rappel s'affichent sous Windows.
+if (process.platform === 'win32') app.setAppUserModelId('app.adultus.mobile');
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

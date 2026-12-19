@@ -1,6 +1,6 @@
 # Compile l'APK Android d'ADULTUS dans le cloud GitHub, sans ordinateur.
 # Résultat : un APK téléchargeable depuis le téléphone, dans « Releases » → « Dernière version Android ».
-name: APK Android ADULTUS
+name: ADULTUS Android et Windows
 
 on:
   push:
@@ -61,3 +61,38 @@ jobs:
           prerelease: false
           make_latest: true
           files: Adultus.apk
+
+  # Version Windows : installateur .exe (Electron + NSIS), publié dans « Dernière version Windows ».
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Dépendances
+        run: npm install
+
+      - name: Application web (Vite)
+        run: npm run build
+
+      - name: Installateur Windows
+        run: npx electron-builder --win nsis --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Renommer l'installateur
+        shell: bash
+        run: cp release/*.exe Adultus-Setup.exe
+
+      - name: Publier l'installateur Windows
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: Dernière version Windows
+          body: "Installateur Windows d'ADULTUS compilé automatiquement. Télécharge Adultus-Setup.exe sur ton ordinateur et ouvre-le."
+          prerelease: false
+          make_latest: false
+          files: Adultus-Setup.exe

@@ -7,15 +7,28 @@ android {
         applicationId "app.adultus.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "2.0.0"
+        versionCode 3
+        versionName "3.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Fichiers à ignorer lors de l'empaquetage de l'application web
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Clé de signature fixe : chaque nouvel APK s'installe par-dessus le précédent
+    // sans perdre les données (sinon chaque compilation GitHub aurait une clé différente).
+    signingConfigs {
+        adultus {
+            storeFile file('adultus.keystore')
+            storePassword 'adultus-local'
+            keyAlias 'adultus'
+            keyPassword 'adultus-local'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.adultus
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

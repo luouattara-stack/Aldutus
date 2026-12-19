@@ -1,53 +1,52 @@
 import { Preferences } from '@capacitor/preferences';
 import { isNative, safely } from './platform';
 
-/** Clé sous laquelle le moteur enregistre toutes les données ADULTUS. */
-export const DATA_KEY = 'adultus2';
-
-let pending: ReturnType<typeof setTimeout> | undefined;
-let lastWritten = '';
-
 /**
- * Sur Android, le stockage du WebView peut être vidé par le système.
- * Les données sont donc recopiées dans le stockage natif de l'application
- * (SharedPreferences via @capacitor/preferences) et restaurées au démarrage.
+ * Stockage local d'ADULTUS.
+ * - Navigateur et Windows : localStorage.
+ * - Android : localStorage + copie dans le stockage natif de l'application
+ *   (SharedPreferences via @capacitor/preferences), restaurée au démarrage.
  */
-export async function hydrateStorage(): Promise<'native' | 'local'> {
-  if (!isNative()) return 'local';
-  const res = await safely('Préférences', () => Preferences.get({ key: DATA_KEY }));
-  const nativeValue = res?.value ?? null;
-  const localValue = localStorage.getItem(DATA_KEY);
-  if (nativeValue && nativeValue !== localValue) localStorage.setItem(DATA_KEY, nativeValue);
-  else if (!nativeValue && localValue) await persistNow(localValue);
-  lastWritten = localStorage.getItem(DATA_KEY) ?? '';
-  return 'native';
+let timer: ReturnType<typeof setTimeout> | undefined;
+let pendingKey = '';
+let pendingValue = '';
+
+export function readSaved(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }
 
-async function persistNow(value: string): Promise<void> {
-  if (value === lastWritten) return;
-  lastWritten = value;
-  await safely('Sauvegarde native', () => Preferences.set({ key: DATA_KEY, value }));
-}
-
-/** Intercepte les écritures du moteur pour les recopier (avec un léger délai) dans le stockage natif. */
-export function mirrorWrites(onSaved?: () => void): void {
+export function persist(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    console.warn('[Adultus] Stockage local plein ou indisponible', e);
+  }
   if (!isNative()) return;
-  const original = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-    original.call(this, key, value);
-    if (this === localStorage && key === DATA_KEY) {
-      clearTimeout(pending);
-      pending = setTimeout(() => {
-        void persistNow(value);
-        onSaved?.();
-      }, 800);
-    }
-  };
+  pendingKey = key;
+  pendingValue = value;
+  clearTimeout(timer);
+  timer = setTimeout(() => void flushNative(), 700);
 }
 
-/** Force l'écriture immédiate (appelée quand l'application passe en arrière-plan). */
-export async function flushStorage(): Promise<void> {
-  clearTimeout(pending);
-  const value = localStorage.getItem(DATA_KEY);
-  if (value) await persistNow(value);
+export async function flushNative(): Promise<void> {
+  clearTimeout(timer);
+  if (!pendingKey) return;
+  const key = pendingKey, value = pendingValue;
+  pendingKey = '';
+  await safely('Sauvegarde native', () => Preferences.set({ key, value }));
+}
+
+/** À appeler avant de charger l'état : récupère la copie native si le WebView a été vidé. */
+export async function restoreNative(key: string): Promise<void> {
+  if (!isNative()) return;
+  const res = await safely('Préférences', () => Preferences.get({ key }));
+  const nativeValue = res?.value ?? null;
+  const local = localStorage.getItem(key);
+  if (nativeValue && nativeValue !== local) localStorage.setItem(key, nativeValue);
+  else if (!nativeValue && local) await safely('Préférences', () => Preferences.set({ key, value: local }));
 }

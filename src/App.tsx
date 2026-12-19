@@ -1,88 +1,189 @@
-import { useEffect, useState } from 'react';
-import { Shell } from './shell/Shell';
-import { detectPlatform, isNative } from './native/platform';
-import { hydrateStorage, mirrorWrites } from './native/storage';
-import { listenNotificationTaps, scheduleReminders } from './native/notifications';
-import { exportBackupNative } from './native/files';
-import { engineBackup, engineReminders, engineToast, loadEngine, overrideAction } from './native/engine';
-import { hideSplash, setupAppState, setupBackButton, setupHaptics, setupStatusBar } from './native/lifecycle';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { getState, subscribe, update, useStore } from './store';
+import { upcomingReminders } from './lib/calc';
+import { ConfirmHost, Icon, Modal, toast, Toasts } from './lib/ui';
+import { pad } from './lib/util';
+import { listenActions, notificationsAllowed, scheduleAll, startInAppScheduler } from './native/notify';
+import { hideSplash, setupAppState, setupBackButton, setupStatusBar } from './native/lifecycle';
+import Dashboard from './modules/Dashboard';
+import { blankExpense, ExpenseForm } from './modules/Expenses';
+import { go, NAV, RightPanel } from './modules/Shared';
+import { addWater } from './modules/Water';
+import type { Expense, Route } from './types';
 
-type Phase = 'loading' | 'ready' | 'error';
+const Salary = lazy(() => import('./modules/Salary'));
+const Expenses = lazy(() => import('./modules/Expenses'));
+const Plans = lazy(() => import('./modules/Plans'));
+const Goals = lazy(() => import('./modules/Goals'));
+const Fitness = lazy(() => import('./modules/Fitness'));
+const Food = lazy(() => import('./modules/Food'));
+const Water = lazy(() => import('./modules/Water'));
+const Discover = lazy(() => import('./modules/Discover'));
+const Books = lazy(() => import('./modules/Books'));
+const Settings = lazy(() => import('./modules/Settings'));
 
-/** Recalcule et reprogramme les notifications Android, au plus une fois toutes les 5 s. */
-let notifTimer: ReturnType<typeof setTimeout> | undefined;
-const refreshNotifications = () => {
-  clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => void scheduleReminders(engineReminders()), 5000);
+const ROUTES = NAV.map((n) => n.id);
+const readRoute = (): Route => {
+  const h = location.hash.replace('#', '') as Route;
+  return ROUTES.includes(h) ? h : 'dashboard';
 };
 
-/** Démarrage unique, même si React monte deux fois le composant (StrictMode). */
-let booting: Promise<void> | null = null;
-function bootOnce(): Promise<void> {
-  if (booting) return booting;
-  booting = (async () => {
-    const platform = detectPlatform();
-    await hydrateStorage();
-    mirrorWrites(refreshNotifications);
-    await loadEngine(platform);
-    if (isNative()) {
-      overrideAction('expJSON', async () => {
-        const json = engineBackup();
-        if (!json) return;
-        const ok = await exportBackupNative(json);
-        engineToast(ok ? 'Sauvegarde prête à enregistrer ou envoyer' : 'Export impossible pour le moment');
-      });
-      setupBackButton();
-      setupHaptics();
-      setupAppState(refreshNotifications);
-      listenNotificationTaps();
-      refreshNotifications();
-    }
-    await setupStatusBar(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-  })();
-  return booting;
+function useRoute(): Route {
+  const [r, setR] = useState(readRoute());
+  useEffect(() => {
+    const on = () => { setR(readRoute()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return r;
+}
+
+function useClock(): Date {
+  const [d, setD] = useState(new Date());
+  useEffect(() => { const t = setInterval(() => setD(new Date()), 15_000); return () => clearInterval(t); }, []);
+  return d;
+}
+
+let started = false;
+/** Démarrage unique : notifications, cycle de vie Android, rappels dans l'application. */
+function bootOnce(closePopups: () => boolean) {
+  if (started) return;
+  started = true;
+  void hideSplash();
+  setupBackButton(closePopups);
+  let timer = 0;
+  const reschedule = () => { clearTimeout(timer); timer = window.setTimeout(() => void scheduleAll(getState()), 800); };
+  let prev = '';
+  subscribe(() => {
+    const s = getState();
+    const sig = JSON.stringify([s.settings.notifications, s.reminders, s.water.remindEvery, s.water.remindFrom, s.water.remindTo]);
+    if (sig !== prev) { prev = sig; reschedule(); }
+  });
+  if (getState().settings.notifications) void notificationsAllowed(true).then(() => reschedule());
+  setupAppState(reschedule);
+  listenActions(
+    (id, until) => update((st) => { const r = st.reminders.find((x) => x.id === id); if (r) r.snoozedUntil = until.toISOString(); }),
+    () => undefined
+  );
+  startInAppScheduler(getState, (title, body) => toast(`${title} · ${body}`));
 }
 
 export default function App() {
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [error, setError] = useState('');
+  const route = useRoute();
+  const settings = useStore((s) => s.settings);
+  const active = useStore((s) => !!s.fitness.active);
+  const now = useClock();
+  const [bell, setBell] = useState(false);
+  const [more, setMore] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [expense, setExpense] = useState<Expense | null>(null);
+  const popups = useRef({ bell, more, quick });
+  popups.current = { bell, more, quick };
 
   useEffect(() => {
-    let cancelled = false;
-    bootOnce()
-      .then(() => {
-        if (!cancelled) setPhase('ready');
-        return hideSplash();
-      })
-      .catch((e: unknown) => {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : String(e));
-        setPhase('error');
-        void hideSplash();
-      });
-    return () => {
-      cancelled = true;
-    };
+    bootOnce(() => {
+      const p = popups.current;
+      if (p.bell || p.more || p.quick) { setBell(false); setMore(false); setQuick(false); return true; }
+      return false;
+    });
   }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = settings.theme;
+    root.style.setProperty('--accent', settings.accent);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'dark' ? '#101413' : '#F2EBDD');
+    void setupStatusBar(settings.theme);
+  }, [settings.theme, settings.accent]);
+  useEffect(() => { setMore(false); setBell(false); setQuick(false); }, [route]);
+
+  const showRight = settings.rightPanel && route === 'dashboard';
+  const up = upcomingReminders(getState(), 6);
+  const page = (() => {
+    switch (route) {
+      case 'salary': return <Salary />;
+      case 'expenses': return <Expenses />;
+      case 'plans': return <Plans />;
+      case 'goals': return <Goals />;
+      case 'fitness': return <Fitness />;
+      case 'food': return <Food />;
+      case 'water': return <Water />;
+      case 'discover': return <Discover />;
+      case 'books': return <Books />;
+      case 'settings': return <Settings />;
+      default: return <Dashboard rightPanel={showRight} />;
+    }
+  })();
+  const bottom: Route[] = ['dashboard', 'expenses', 'fitness'];
+  const label = (r: Route) => NAV.find((n) => n.id === r);
 
   return (
-    <>
-      <Shell />
-      {phase === 'loading' && (
-        <div className="boot" role="status" aria-label="Chargement">
-          <div className="boot-logo">A</div>
-          <div className="boot-name">
-            ADULT<span>US</span>
+    <div className={`layout ${showRight ? '' : 'no-right'}`}>
+      <nav className="side" aria-label="Navigation principale">
+        <div className="logo"><i>A</i><span>ADULT<b>US</b></span></div>
+        {NAV.map((n) => (
+          <a key={n.id} href={`#${n.id}`} className={`nav-a ${route === n.id ? 'on' : ''}`} aria-current={route === n.id ? 'page' : undefined}>
+            <Icon name={n.icon} />{n.label}{n.id === 'fitness' && active && <span className="tag ok" style={{ marginLeft: 'auto' }}>●</span>}
+          </a>
+        ))}
+      </nav>
+
+      <main className="main">
+        <header className="topbar">
+          {route !== 'dashboard' && <span className="clock" aria-label="Heure">{pad(now.getHours())}:{pad(now.getMinutes())}</span>}
+          <span className="grow" />
+          <div style={{ position: 'relative' }}>
+            <button className="icon-btn" aria-label="Notifications et prochains rappels" aria-expanded={bell} onClick={() => { setBell(!bell); setMore(false); }}>
+              <Icon name="bell" />{up.length > 0 && <span className="dot">{up.length}</span>}
+            </button>
+            {bell && (
+              <div className="pop" role="dialog" aria-label="Prochains rappels">
+                <b>Prochains rappels</b>
+                {up.length ? <div className="list">{up.map(({ r, at }) => (
+                  <div key={r.id} className="item small"><span className="tag gold">{at.toDateString() === new Date().toDateString() ? `${pad(at.getHours())}:${pad(at.getMinutes())}` : `${at.toLocaleDateString('fr-CA', { weekday: 'short' })} ${r.time}`}</span><span className="grow">{r.title}</span></div>
+                ))}</div> : <p className="muted small">Aucun rappel actif.</p>}
+                <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => go('goals')}>Gérer mes rappels</button>
+              </div>
+            )}
           </div>
-        </div>
+          {route === 'dashboard' && (
+            <button className="icon-btn hide-mobile" aria-label={settings.rightPanel ? 'Masquer la colonne de droite' : 'Afficher la colonne de droite'} onClick={() => update((s) => { s.settings.rightPanel = !s.settings.rightPanel; })}><Icon name="panel" /></button>
+          )}
+          <button className="icon-btn" aria-label="Paramètres" onClick={() => go('settings')}><Icon name="settings" /></button>
+        </header>
+        <Suspense fallback={<div className="muted" style={{ padding: 40 }}>Chargement…</div>}>{page}</Suspense>
+      </main>
+
+      {showRight && <RightPanel />}
+
+      <nav className="bottom-nav" aria-label="Navigation mobile">
+        {bottom.slice(0, 2).map((r) => <button key={r} className={route === r ? 'on' : ''} onClick={() => go(r)}><Icon name={label(r)?.icon ?? ''} />{label(r)?.short}</button>)}
+        <button className="fab" aria-label="Ajout rapide" onClick={() => setQuick(true)}><Icon name="plus" size={26} /></button>
+        <button className={route === 'fitness' ? 'on' : ''} onClick={() => go('fitness')}><Icon name="fitness" />Fitness</button>
+        <button className={!bottom.includes(route) ? 'on' : ''} onClick={() => setMore(true)}><Icon name="menu" />Plus</button>
+      </nav>
+
+      {more && (
+        <Modal title="Toutes les sections" open onClose={() => setMore(false)}>
+          <div className="more-grid">
+            {NAV.map((n) => <button key={n.id} className={route === n.id ? 'on' : ''} onClick={() => go(n.id)}><Icon name={n.icon} size={24} />{n.short}</button>)}
+          </div>
+        </Modal>
       )}
-      {phase === 'error' && (
-        <div className="boot" role="alert">
-          <div className="boot-name">Adultus n’a pas pu démarrer</div>
-          <p style={{ maxWidth: 360, textAlign: 'center', color: '#a39d8c' }}>{error}</p>
-          <button onClick={() => location.reload()}>Réessayer</button>
-        </div>
+      {quick && (
+        <Modal title="Ajout rapide" open onClose={() => setQuick(false)}>
+          <div className="more-grid">
+            <button onClick={() => { setQuick(false); setExpense(blankExpense()); }}><Icon name="expenses" size={24} />Dépense</button>
+            <button onClick={() => { addWater(250); setQuick(false); toast('+ 250 ml d’eau'); }}><Icon name="water" size={24} />+ 250 ml</button>
+            <button onClick={() => { addWater(500); setQuick(false); toast('+ 500 ml d’eau'); }}><Icon name="water" size={24} />+ 500 ml</button>
+            <button onClick={() => go('fitness')}><Icon name="fitness" size={24} />Séance</button>
+            <button onClick={() => go('goals')}><Icon name="goals" size={24} />Rappel</button>
+            <button onClick={() => go('salary')}><Icon name="salary" size={24} />Revenu</button>
+          </div>
+        </Modal>
       )}
-    </>
+      {expense && <ExpenseForm key="quick" initial={expense} onClose={() => setExpense(null)} />}
+      <Toasts />
+      <ConfirmHost />
+    </div>
   );
 }
