@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="adultus_black">#101413</color>
+    <color name="adultus_emerald">#046B50</color>
+    <color name="adultus_gold">#D6B76C</color>
+    <color name="adultus_ivory">#F2EBDD</color>
+    <color name="colorPrimary">#046B50</color>
+    <color name="colorPrimaryDark">#101413</color>
+    <color name="colorAccent">#D6B76C</color>
+</resources>

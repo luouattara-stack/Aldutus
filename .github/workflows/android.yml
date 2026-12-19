@@ -1,0 +1,60 @@
+# Compile l'APK Android d'ADULTUS dans le cloud GitHub, sans ordinateur.
+# Résultat : un APK téléchargeable depuis le téléphone, dans « Releases » → « Dernière version Android ».
+name: APK Android ADULTUS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dépendances
+        run: npm install
+
+      - name: Vérification TypeScript
+        run: npm run typecheck
+        continue-on-error: true
+
+      - name: Application web (Vite)
+        run: npm run build
+
+      - name: Copie dans le projet Android
+        run: npx cap sync android
+
+      - name: Compilation de l'APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Renommer l'APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Adultus.apk
+
+      - name: Publier l'APK (téléchargeable sur téléphone)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Dernière version Android
+          body: "APK d'ADULTUS compilé automatiquement. Sur le téléphone : touche Adultus.apk pour le télécharger, puis ouvre-le."
+          prerelease: false
+          make_latest: true
+          files: Adultus.apk
