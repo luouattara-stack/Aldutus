@@ -25,7 +25,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Le SDK Android est déjà installé sur les machines GitHub (ANDROID_HOME) ;
+      # Gradle télécharge seul la plateforme 34 et les build-tools manquants.
+      - name: SDK Android
+        run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties && ls "$ANDROID_HOME"
 
       - name: Dépendances
         run: npm install
