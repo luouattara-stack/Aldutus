@@ -8,6 +8,7 @@ import { hideSplash, setupAppState, setupBackButton, setupStatusBar } from './na
 import Dashboard from './modules/Dashboard';
 import Backdrop from './modules/Backdrop';
 import { applyTheme } from './lib/theme';
+import { startAutoSync } from './lib/sync';
 import { blankExpense, ExpenseForm } from './modules/Expenses';
 import { go, NAV, RightPanel } from './modules/Shared';
 import { addWater } from './modules/Water';
@@ -68,6 +69,7 @@ function bootOnce(closePopups: () => boolean) {
     () => undefined
   );
   startInAppScheduler(getState, (title, body) => toast(`${title} · ${body}`));
+  startAutoSync();
 }
 
 export default function App() {

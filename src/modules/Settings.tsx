@@ -6,6 +6,7 @@ import { notificationsAllowed } from '../native/notify';
 import { detectPlatform } from '../native/platform';
 import { go } from './Shared';
 import AppearanceSettings from './Appearance';
+import SyncSettings from './SyncSettings';
 import { setBgImage } from '../lib/background';
 
 
@@ -43,6 +44,7 @@ export default function Settings() {
           <Field label="Unités"><Seg value={s.units} onChange={(v) => set({ units: v })} options={[['metric', 'kg, cm'], ['imperial', 'lb, po']]} /></Field>
           <p className="muted small">Objectif d’eau : {water} ml · tes objectifs personnels se règlent dans « Objectifs et rappels ».</p>
         </Card>
+        <SyncSettings />
         <Card title="Sauvegarde">
           <p className="muted small">Données : {(size / 1024).toFixed(0)} Ko. Exporte régulièrement un fichier de sauvegarde (Google Drive, courriel, carte SD…).</p>
           <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -69,7 +71,7 @@ export default function Settings() {
           <button className="btn ghost" onClick={async () => { if (await confirmAction('Tout effacer ? Cette action est irréversible sans sauvegarde.', 'Tout effacer')) { replaceState(defaultState()); setBgImage(null); toast('Application réinitialisée'); } }}>Tout effacer</button>
         </Card>
       </div>
-      <p className="muted small">ADULTUS 3.1 · {detectPlatform()} · fonctionne hors connexion, sans intelligence artificielle, sans clé API ni abonnement.</p>
+      <p className="muted small">ADULTUS 3.2 · {detectPlatform()} · fonctionne hors connexion, sans intelligence artificielle, sans clé API ni abonnement.</p>
     </div>
   );
 }

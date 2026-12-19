@@ -32,6 +32,10 @@ Télécharge `Adultus-Setup.exe` depuis « Dernière version Windows » dans les
 
 Les montants nets, les coûts de recettes, les calories et les protéines sont des **estimations**, pas des mesures exactes.
 
+## Synchronisation téléphone ↔ ordinateur (facultative)
+
+Paramètres → **Synchronisation entre appareils**. Utilise ton propre projet Supabase gratuit (le guide et le script SQL sont dans l’app). Les données sont chiffrées sur l’appareil (AES-256, clé dérivée de ta phrase secrète) : le serveur ne voit qu’un bloc illisible. Les changements faits sur les deux appareils sont fusionnés. Sur le plan gratuit, Supabase met en pause un projet inutilisé pendant une semaine : il se réactive en un clic dans le tableau de bord Supabase.
+
 ## Sauvegarde
 
 Paramètres → **Exporter une sauvegarde** : un fichier `.json` à garder dans Google Drive, tes courriels ou une carte SD. **Restaurer** le recharge sur n’importe quel appareil.
