@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { restoreNative } from './native/storage';
+import { isNative } from './native/platform';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable');
@@ -17,3 +18,8 @@ void (async () => {
     </StrictMode>
   );
 })();
+
+// Version web installable (Chrome, Edge) : fonctionne hors connexion grâce au service worker.
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !isNative()) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => undefined); });
+}
